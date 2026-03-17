@@ -1,0 +1,175 @@
+# EventFoundry Configuration
+
+project:
+  name: "EventFoundry"
+  slug: "eventfoundry"
+  description: "Multi-domain event-to-timeseries pipeline optimized for modest hardware"
+  reference_domain: "mobility-demand"
+
+data:
+  raw_data_path: "data/raw"
+  processed_path: "data/processed"
+  features_path: "data/features"
+  splits_path: "data/splits"
+  catalog_db: "data/catalog.duckdb"
+
+  source:
+    kind: "http_pattern"
+    description: "Reference mobility domain using NYC TLC Yellow Taxi parquet files"
+    download:
+      base_url: "https://d37ci6vzurychx.cloudfront.net/trip-data"
+      filename_template: "yellow_tripdata_{year}-{month:02d}.parquet"
+      local_path_template: "{year}/{month:02d}/{filename}"
+      parameters:
+        year: [2023, 2024]
+        month: [1, 2, 3, 4, 5, 6]
+      max_retries: 3
+      timeout_seconds: 300
+
+schema:
+  timestamp_column: "tpep_pickup_datetime"
+  entity_column: "PULocationID"
+  required_columns:
+    - "tpep_pickup_datetime"
+    - "PULocationID"
+    - "trip_distance"
+    - "total_amount"
+  column_types:
+    tpep_pickup_datetime: "TIMESTAMP"
+    PULocationID: "BIGINT"
+    trip_distance: "DOUBLE"
+    total_amount: "DOUBLE"
+
+timeseries:
+  entity_key: "entity_id"
+  time_key: "event_time"
+  target_column: "event_count"
+  frequency: "1h"
+  fill_missing: true
+  fill_value: 0
+  min_timestamp: "2023-01-01"
+  horizon_hours: 24
+  derived_time_parts:
+    - "year"
+    - "month"
+    - "day"
+    - "hour_of_day"
+  aggregations:
+    - name: "event_count"
+      aggregation: "count"
+      fill_value: 0
+    - name: "avg_trip_distance"
+      aggregation: "avg"
+      source_column: "trip_distance"
+      fill_value: 0.0
+    - name: "avg_total_amount"
+      aggregation: "avg"
+      source_column: "total_amount"
+      fill_value: 0.0
+
+features:
+  lags: [1, 24, 168]
+  rolling_windows:
+    - window: 24
+      stats: ["mean", "std", "max", "min"]
+    - window: 168
+      stats: ["mean", "std", "max"]
+    - window: 672
+      stats: ["mean", "std"]
+  calendar:
+    - "hour"
+    - "day_of_week"
+    - "is_weekend"
+    - "month"
+    - "day_of_month"
+    - "is_holiday"
+  fourier:
+    daily:
+      period: 24
+      order: 2
+    weekly:
+      period: 168
+      order: 1
+  quality_thresholds:
+    min_series_length: 168
+    max_sparsity: 0.7
+    max_zero_streak: 48
+
+models:
+  baseline:
+    type: "seasonal_naive"
+    seasonal_period: 168
+    aggregation: "median"
+  lightgbm:
+    objective: "regression"
+    metric: "mae"
+    boosting_type: "gbdt"
+    num_leaves: 31
+    learning_rate: 0.05
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 5
+    max_depth: -1
+    min_data_in_leaf: 20
+    num_boost_round: 500
+    early_stopping_rounds: 50
+    verbose: -1
+    monotone_constraints: []
+    categorical_features: []
+
+backtesting:
+  strategy: "rolling_origin"
+  n_folds: 3
+  train_size_months: 3
+  validation_size_months: 1
+  test_size_months: 1
+  gap_hours: 0
+  min_train_samples: 1000
+
+evaluation:
+  metrics:
+    - "mae"
+    - "smape"
+    - "wape"
+    - "rmse"
+  aggregate_by:
+    - "overall"
+    - "entity_id"
+    - "hour_of_day"
+    - "day_of_week"
+  plot_config:
+    top_n_entities: 10
+    save_format: "png"
+    dpi: 300
+
+output:
+  models_path: "models"
+  reports_path: "reports"
+  save_models: true
+  model_format: "txt"
+  report_format: "markdown"
+
+logging:
+  level: "INFO"
+  format: "[{time:YYYY-MM-DD HH:mm:ss}] {level} | {name}:{function}:{line} - {message}"
+  file: "logs/pipeline.log"
+  rotation: "100 MB"
+  retention: "30 days"
+
+performance:
+  max_memory_gb: 8
+  low_memory_mode: true
+  lazy_evaluation: true
+  entity_batch_size: 32
+  validation_sample_entities: 5
+  use_connection_pool: false
+  connection_pool_size: 2
+  duckdb_memory_limit: "2GB"
+  duckdb_threads: 2
+  duckdb_temp_directory: "data/temp"
+  duckdb_row_group_size: 100000
+  n_jobs: -1
+  track_metrics:
+    - "execution_time"
+    - "peak_memory"
+    - "disk_io"

@@ -1,0 +1,34 @@
+# Core Data Processing
+duckdb>=0.10.0
+polars>=0.20.0
+pyarrow>=14.0.0
+
+# Machine Learning
+lightgbm>=4.1.0
+scikit-learn>=1.4.0
+numpy>=1.24.0
+
+# Configuration & CLI
+pyyaml>=6.0
+click>=8.1.0
+
+# Logging
+loguru>=0.7.0
+
+# HTTP & Data Download
+requests>=2.31.0
+tqdm>=4.66.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Utilities
+psutil>=5.9.0
+python-dateutil>=2.8.0
+holidays>=0.40  # For holiday calendar features
+
+# Development
+black>=23.0.0
+isort>=5.12.0
+flake8>=6.0.0

@@ -1,0 +1,86 @@
+# Data files
+data/raw/
+data/processed/
+data/features/
+data/splits/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Saved models (not source code)
+/models/
+*.pkl
+*.joblib
+
+# Reports
+
+reports/
+
+# Logs
+logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.benchmarks/results/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+EventFoundry/
+
+# Environment
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Jupyter
+.ipynb_checkpoints
+*.ipynb
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Keep directory structure
+!data/.gitkeep
+!models/.gitkeep
+!reports/.gitkeep
+!logs/.gitkeep

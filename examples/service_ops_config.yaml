@@ -1,0 +1,94 @@
+# EventFoundry Example Profile: Service Operations
+
+project:
+  name: "EventFoundry"
+  slug: "eventfoundry"
+  description: "Example profile for service operations demand forecasting"
+  reference_domain: "service-operations"
+
+data:
+  raw_data_path: "data/raw/service_ops"
+  processed_path: "data/processed/service_ops"
+  features_path: "data/features/service_ops"
+  splits_path: "data/splits/service_ops"
+  catalog_db: "data/service_ops_catalog.duckdb"
+
+schema:
+  timestamp_column: "opened_at"
+  entity_column: "queue_id"
+  required_columns:
+    - "opened_at"
+    - "queue_id"
+    - "resolution_minutes"
+    - "ticket_value"
+  column_types:
+    opened_at: "TIMESTAMP"
+    queue_id: "BIGINT"
+    resolution_minutes: "DOUBLE"
+    ticket_value: "DOUBLE"
+
+timeseries:
+  entity_key: "entity_id"
+  time_key: "event_time"
+  target_column: "ticket_count"
+  frequency: "1h"
+  fill_missing: true
+  fill_value: 0
+  horizon_hours: 24
+  derived_time_parts:
+    - "year"
+    - "month"
+    - "day"
+    - "hour_of_day"
+  aggregations:
+    - name: "ticket_count"
+      aggregation: "count"
+      fill_value: 0
+    - name: "avg_resolution_minutes"
+      aggregation: "avg"
+      source_column: "resolution_minutes"
+      fill_value: 0.0
+    - name: "avg_ticket_value"
+      aggregation: "avg"
+      source_column: "ticket_value"
+      fill_value: 0.0
+
+features:
+  lags: [1, 24, 168]
+  rolling_windows:
+    - window: 24
+      stats: ["mean", "std", "max"]
+    - window: 168
+      stats: ["mean", "std"]
+  calendar:
+    - "hour"
+    - "day_of_week"
+    - "is_weekend"
+    - "month"
+  fourier:
+    daily:
+      period: 24
+      order: 2
+    weekly:
+      period: 168
+      order: 1
+  quality_thresholds:
+    min_series_length: 168
+    max_sparsity: 0.8
+    max_zero_streak: 72
+
+output:
+  models_path: "models/service_ops"
+  reports_path: "reports/service_ops"
+
+logging:
+  level: "INFO"
+  file: "logs/service_ops_pipeline.log"
+
+performance:
+  low_memory_mode: true
+  entity_batch_size: 32
+  validation_sample_entities: 5
+  duckdb_memory_limit: "2GB"
+  duckdb_threads: 2
+  duckdb_temp_directory: "data/temp/service_ops"
